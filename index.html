@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI求职助手 - Multi-Agent</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    .header { text-align: center; color: white; margin-bottom: 30px; }
+    .header h1 { font-size: 36px; margin-bottom: 10px; }
+    .header p { font-size: 16px; opacity: 0.9; }
+    .agents-info { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .agent-badge { background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-size: 14px; }
+    .card { background: white; border-radius: 16px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); margin-bottom: 20px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+    .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; transition: 0.3s; }
+    .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #667eea; }
+    .form-group textarea { resize: vertical; min-height: 200px; font-family: monospace; }
+    .btn { padding: 14px 28px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; font-weight: 600; }
+    .btn-primary { background: #667eea; color: white; width: 100%; }
+    .btn-primary:hover { background: #5568d3; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+    .btn-primary:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+    .result-section { display: none; }
+    .result-section.active { display: block; }
+    .result-card { background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 15px; border-left: 4px solid #667eea; }
+    .result-card h3 { color: #667eea; margin-bottom: 10px; }
+    .result-card pre { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.6; }
+    .loading { text-align: center; padding: 40px; }
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .agent-status { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .agent-item { flex: 1; min-width: 200px; padding: 15px; background: white; border-radius: 8px; border: 2px solid #e0e0e0; }
+    .agent-item.active { border-color: #667eea; background: #f0f4ff; }
+    .agent-item .icon { font-size: 24px; margin-bottom: 5px; }
+    .agent-item .name { font-weight: 600; color: #333; }
+    .agent-item .status { font-size: 12px; color: #666; margin-top: 5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚀 AI求职助手</h1>
+      <p>Multi-Agent 协作系统 - 让4位AI专家帮你找工作</p>
+      <div class="agents-info">
+        <div class="agent-badge">📊 简历分析师</div>
+        <div class="agent-badge">🎯 职位匹配师</div>
+        <div class="agent-badge">✨ 简历优化师</div>
+        <div class="agent-badge">💼 面试教练</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label>📄 粘贴你的简历</label>
+        <textarea id="resume" placeholder="包含：姓名、学历、工作经验、技能、项目经历等...
+
+示例：
+姓名：张三
+学历：本科 - 计算机科学
+工作经验：3年
+
+技能：
+- Python, FastAPI
+- React, Vue.js
+- MySQL, Redis
+
+工作经历：
+1. ABC公司 - 后端工程师 (2021-2024)
+   - 开发电商平台API
+   - 优化数据库性能
+"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>🎯 目标职位（可选）</label>
+        <input type="text" id="target" placeholder="例：Python高级工程师、全栈开发、技术经理">
+      </div>
+
+      <button class="btn btn-primary" onclick="analyzeResume()">开始分析</button>
+    </div>
+
+    <div id="loading" class="card loading" style="display: none;">
+      <div class="spinner"></div>
+      <h3>Multi-Agent 正在协作分析...</h3>
+      <p style="color: #666; margin-top: 10px;">4位AI专家正在为你工作，请稍候</p>
+      
+      <div class="agent-status" id="agentStatus">
+        <div class="agent-item" id="agent1">
+          <div class="icon">📊</div>
+          <div class="name">简历分析师</div>
+          <div class="status">等待中...</div>
+        </div>
+        <div class="agent-item" id="agent2">
+          <div class="icon">🎯</div>
+          <div class="name">职位匹配师</div>
+          <div class="status">等待中...</div>
+        </div>
+        <div class="agent-item" id="agent3">
+          <div class="icon">✨</div>
+          <div class="name">简历优化师</div>
+          <div class="status">等待中...</div>
+        </div>
+        <div class="agent-item" id="agent4">
+          <div class="icon">💼</div>
+          <div class="name">面试教练</div>
+          <div class="status">等待中...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="result" class="result-section">
+      <div class="card">
+        <h2 style="color: #667eea; margin-bottom: 20px;">📋 Multi-Agent 分析报告</h2>
+        <div class="result-card">
+          <h3>完整报告</h3>
+          <pre id="resultContent"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.hostname === 'localhost' 
+      ? 'http://localhost:8000' 
+      : window.location.origin;
+
+    async function analyzeResume() {
+      const resume = document.getElementById('resume').value;
+      const target = document.getElementById('target').value;
+
+      if (!resume.trim()) {
+        alert('请输入简历内容');
+        return;
+      }
+
+      // 显示加载状态
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('result').classList.remove('active');
+      
+      // 模拟 Agent 状态更新
+      simulateAgentProgress();
+
+      try {
+        const response = await fetch(`${API_URL}/api/job/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            resume: resume,
+            target_position: target || null
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          document.getElementById('resultContent').textContent = result.result;
+          document.getElementById('result').classList.add('active');
+        } else {
+          alert('分析失败：' + (result.error || '未知错误'));
+        }
+      } catch (error) {
+        alert('请求失败：' + error.message);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    function simulateAgentProgress() {
+      const agents = ['agent1', 'agent2', 'agent3', 'agent4'];
+      const statuses = ['分析中...', '匹配中...', '优化中...', '准备中...'];
+      
+      agents.forEach((agentId, index) => {
+        setTimeout(() => {
+          const agent = document.getElementById(agentId);
+          agent.classList.add('active');
+          agent.querySelector('.status').textContent = statuses[index];
+          
+          setTimeout(() => {
+            agent.querySelector('.status').textContent = '✅ 完成';
+          }, 3000);
+        }, index * 1000);
+      });
+    }
+  </script>
+</body>
+</html>

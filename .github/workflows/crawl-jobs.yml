@@ -1,0 +1,44 @@
+name: 定时爬取职位数据
+
+on:
+  schedule:
+    # 每6小时运行一次
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  crawl-jobs:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: 安装依赖
+      run: |
+        pip install playwright beautifulsoup4 pinecone-client dashscope
+        playwright install chromium
+    
+    - name: 爬取数据
+      env:
+        PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+        DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+      run: |
+        python -c "
+        from pinecone_crawler import PineconeJobCrawler
+        import os
+        
+        crawler = PineconeJobCrawler(
+            pinecone_api_key=os.getenv('PINECONE_API_KEY'),
+            dashscope_api_key=os.getenv('DASHSCOPE_API_KEY')
+        )
+        
+        keywords_list = ['Python工程师', '前端开发', 'Java工程师']
+        
+        for keywords in keywords_list:
+            jobs = crawler.crawl_boss_zhipin(keywords, '北京', limit=10)
+            print(f'{keywords}: {len(jobs)} 个职位')
+        "

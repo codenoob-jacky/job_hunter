@@ -1,0 +1,17 @@
+# Render 部署专用依赖（不包含爬虫）
+# 使用方案：Render 只做 API，爬虫在本地运行
+
+crewai>=0.28.0
+langchain>=0.1.0
+langchain-core>=0.1.0
+langchain-community>=0.0.20
+fastapi>=0.109.0
+uvicorn>=0.27.0
+pydantic>=2.6.0
+python-dotenv>=1.0.0
+dashscope>=1.14.0
+python-multipart>=0.0.6
+pinecone-client>=3.0.0
+
+# 注意：不包含 playwright 和 beautifulsoup4
+# 因为 Render 上不运行爬虫，只从 Pinecone 读取数据
