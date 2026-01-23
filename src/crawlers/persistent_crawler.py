@@ -10,7 +10,7 @@
 
 import asyncio
 import time
-from datetime import datetime
+from datetime import datetime,timedelta
 from typing import List
 import os
 import random
@@ -32,6 +32,7 @@ class PersistentCrawler:
         self.is_running = False
         self.crawl_count = 0
         self.total_jobs = 0
+        self.last_cleanup_time = None  # 上次清洗时间
         
         # 动态热门关键词分析器
         self.hot_analyzer = HotJobsAnalyzer() if CRAWLER_AVAILABLE else None
@@ -50,8 +51,16 @@ class PersistentCrawler:
         self.current_keywords = []
         self.keywords_update_time = None
         
+        # 数据清洗器
+        self.data_validator = None
         # 初始化爬虫
         if CRAWLER_AVAILABLE:
+            try:
+                from data_validator import DataValidator
+                self.data_validator = DataValidator(os.getenv("PINECONE_API_KEY", "pcsk_4AWxRT_8Xcb7JwCPoaTQME4zrk4jXPGS7KuVwYtrw5dzcoteATwtW3kmiyPFSmqmQJbZHx"))
+                print("数据清洗器已启用")
+            except ImportError:
+                print("数据清洗器不可用")
             self.crawler = SmartCrawler()
             self.pinecone_crawler = PineconeJobCrawler(
                 pinecone_api_key=os.getenv("PINECONE_API_KEY", "pcsk_4AWxRT_8Xcb7JwCPoaTQME4zrk4jXPGS7KuVwYtrw5dzcoteATwtW3kmiyPFSmqmQJbZHx"),
@@ -74,6 +83,9 @@ class PersistentCrawler:
         while self.is_running:
             try:
                 await self.crawl_batch()
+                
+                # 检查是否需要数据清洗（每24小时一次）
+                await self._check_and_cleanup_data()
                 
                 # 等待10分钟
                 print(f"等待10分钟后继续...")
@@ -176,6 +188,31 @@ class PersistentCrawler:
                 self.keywords_update_time = datetime.now()
         
         return self.current_keywords or self.fallback_keywords
+    
+    async def _check_and_cleanup_data(self):
+        """检查并清理过期数据（每24小时一次）"""
+        if not self.data_validator:
+            return
+        
+        now = datetime.now()
+        
+        # 检查是否需要清理（每24小时一次）
+        if (not self.last_cleanup_time or 
+            now - self.last_cleanup_time > timedelta(hours=24)):
+            
+            print(f"\n🧹 开始数据清理（上次清理: {self.last_cleanup_time or '从未'}\uff09")
+            
+            try:
+                # 在单独线程中运行清理（避免阻塞爬虫）
+                import asyncio
+                loop = asyncio.get_event_loop()
+                await loop.run_in_executor(None, self.data_validator.quick_check, 100)
+                
+                self.last_cleanup_time = now
+                print(f"✅ 数据清理完成")
+                
+            except Exception as e:
+                print(f"⚠️ 数据清理失败: {e}")
     
     def stop(self):
         """停止爬虫"""
