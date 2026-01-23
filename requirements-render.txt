@@ -11,7 +11,7 @@ pydantic>=2.6.0
 python-dotenv>=1.0.0
 dashscope>=1.14.0
 python-multipart>=0.0.6
-pinecone-client>=3.0.0
+pinecone>=3.0.0
 
 # 注意：不包含 playwright 和 beautifulsoup4
 # 因为 Render 上不运行爬虫，只从 Pinecone 读取数据

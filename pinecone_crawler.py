@@ -8,7 +8,7 @@ Pinecone 版爬虫 - 向量存储 + 语义搜索
 4. 可扩展：支持百万级数据
 
 安装依赖：
-pip install pinecone-client openai dashscope
+pip install pinecone openai dashscope
 """
 
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
